@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snapmint Acquisition Funnel Model — Aditya Mathur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16211b; --muted:#5d6b62; --paper:#f7f5f0; --card:#ffffff;
+    --green:#0e7a4a; --green-soft:#e3f1e9; --amber:#b4690e; --amber-soft:#fbeedd;
+    --line:#e2ded5; --drop:#cf4f3a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--paper);color:var(--ink);font-family:'Inter Tight',sans-serif;line-height:1.5;padding:48px 20px 80px}
+  .wrap{max-width:880px;margin:0 auto}
+  h1,h2,h3{font-family:'Source Serif 4',serif}
+  .kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--green);font-weight:600;margin-bottom:10px}
+  h1{font-size:clamp(28px,4.5vw,40px);font-weight:700;line-height:1.12;margin-bottom:12px}
+  .sub{color:var(--muted);font-size:16px;max-width:640px;margin-bottom:6px}
+  .byline{font-size:13px;color:var(--muted);margin-bottom:36px}
+  .byline b{color:var(--ink)}
+
+  /* metric strip */
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:34px}
+  .metric{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .metric .lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .metric .val{font-size:26px;font-weight:700;font-family:'Source Serif 4',serif;margin-top:2px}
+  .metric .delta{font-size:12px;font-weight:600;min-height:16px}
+  .delta.up{color:var(--green)} .delta.down{color:var(--drop)} .delta.neutral{color:transparent}
+
+  /* layout */
+  .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;align-items:start}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+  .panel h2{font-size:17px;margin-bottom:4px}
+  .panel .hint{font-size:12.5px;color:var(--muted);margin-bottom:18px}
+
+  /* funnel */
+  .stage{cursor:pointer;margin-bottom:6px;border-radius:8px;padding:6px 8px;transition:background .15s}
+  .stage:hover{background:var(--green-soft)}
+  .stage.active{background:var(--green-soft);outline:2px solid var(--green)}
+  .stage-top{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px}
+  .stage-name{font-weight:600}
+  .stage-name .h{display:inline-block;background:var(--amber-soft);color:var(--amber);font-size:10px;font-weight:700;border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:middle}
+  .stage-nums{color:var(--muted);font-variant-numeric:tabular-nums}
+  .bar-track{height:26px;border-radius:6px;position:relative;overflow:hidden;background:transparent}
+  .bar{height:100%;border-radius:6px;background:linear-gradient(90deg,#0e7a4a,#22996a);transition:width .45s cubic-bezier(.2,.8,.2,1);min-width:2%}
+  .bar.ghost{position:absolute;top:0;left:0;background:#cf4f3a22;border:1px dashed #cf4f3a55}
+  .dropnote{font-size:11px;color:var(--drop);font-weight:600;text-align:right;margin-top:2px;min-height:14px}
+
+  /* detail */
+  .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;border-radius:5px;padding:2px 8px;margin-bottom:10px}
+  .tag.hyp{background:var(--amber-soft);color:var(--amber)}
+  .detail h3{font-size:18px;margin-bottom:8px;line-height:1.25}
+  .detail p{font-size:14px;color:#374139;margin-bottom:12px}
+  .detail .why{font-size:13px;color:var(--muted);border-left:3px solid var(--line);padding-left:12px;margin-bottom:16px}
+  .slider-row{margin:14px 0 4px}
+  .slider-row label{font-size:12px;font-weight:600;color:var(--muted);display:flex;justify-content:space-between}
+  .slider-row input{width:100%;accent-color:var(--green)}
+
+  /* experiments */
+  .exps{margin-top:22px}
+  .exp{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:10px;display:flex;gap:14px;align-items:flex-start}
+  .exp.on{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
+  .exp .body{flex:1}
+  .exp h4{font-family:'Inter Tight',sans-serif;font-size:14px;font-weight:700;margin-bottom:3px}
+  .exp .meta{font-size:12.5px;color:var(--muted);margin-bottom:6px}
+  .exp .meta b{color:var(--ink);font-weight:600}
+  .exp .desc{font-size:13px;color:#374139}
+  .switch{position:relative;width:44px;height:24px;flex-shrink:0;margin-top:2px}
+  .switch input{opacity:0;width:0;height:0}
+  .knob{position:absolute;inset:0;background:#d6d2c8;border-radius:999px;cursor:pointer;transition:.2s}
+  .knob:before{content:"";position:absolute;height:18px;width:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+  .switch input:checked + .knob{background:var(--green)}
+  .switch input:checked + .knob:before{transform:translateX(20px)}
+
+  /* inputs */
+  .assump{display:flex;gap:14px;flex-wrap:wrap;margin-top:18px;font-size:12.5px;color:var(--muted)}
+  .assump .field{display:flex;flex-direction:column;gap:2px}
+  .assump input{font:inherit;border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:120px;background:var(--card)}
+  .foot{margin-top:42px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px;max-width:640px}
+  .reset{font-size:12px;color:var(--green);background:none;border:none;cursor:pointer;font-weight:600;text-decoration:underline;padding:0}
+  .section-label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:30px 0 10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Self-directed product diagnostic · built for the Snapmint Growth APM role</div>
+  <h1>Homepage → First EMI: an interactive funnel model</h1>
+  <p class="sub">Snapmint's new user is someone the credit system has mostly ignored — no credit card, thin bureau file, paying by debit card or UPI. Underwriting isn't after the funnel; it <em>is</em> the funnel. Click a stage to see the drop-off hypothesis. Toggle an experiment to see what it buys.</p>
+  <p class="byline"><b>Aditya Mathur</b> · June 2026 · All volumes and rates are editable illustrative assumptions, not Snapmint data — the model shows how I'd attack the funnel in week one.</p>
+
+  <div class="metrics">
+    <div class="metric"><div class="lbl">Activation rate</div><div class="val" id="m-act">–</div><div class="delta neutral" id="d-act">–</div></div>
+    <div class="metric"><div class="lbl">First transaction rate</div><div class="val" id="m-ftr">–</div><div class="delta neutral" id="d-ftr">–</div></div>
+    <div class="metric"><div class="lbl">Visitor → first EMI</div><div class="val" id="m-e2e">–</div><div class="delta neutral" id="d-e2e">–</div></div>
+    <div class="metric"><div class="lbl">CAC / first transaction</div><div class="val" id="m-cac">–</div><div class="delta neutral" id="d-cac">–</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>The funnel</h2>
+      <div class="hint">Green = users remaining (baseline + active experiments). Red dashes appear when experiments change a stage. <button class="reset" id="reset">reset assumptions</button></div>
+      <div id="funnel"></div>
+      <div class="assump">
+        <div class="field"><label for="vol">Monthly visitors</label><input id="vol" type="number" value="100000" min="1000" step="1000"></div>
+        <div class="field"><label for="spend">Monthly acquisition spend (₹)</label><input id="spend" type="number" value="3000000" min="0" step="100000"></div>
+      </div>
+    </div>
+
+    <div class="panel detail" id="detail"></div>
+  </div>
+
+  <div class="section-label">Three experiments — toggle to apply to the model</div>
+  <div class="exps" id="exps"></div>
+
+  <p class="foot">Method: funnel stages reconstructed from Snapmint's public web flow (category pages → ₹/month product framing → "Login &amp; Know Your Credit Limit" → PAN/KYC → limit decision → UPI mandate → first EMI). Hypotheses follow the KYC→first-transaction drop-off patterns I documented in my published CoinDCX funnel work. Permanent guardrail for every experiment: 30/60/90-day repayment cohort quality — growth that underwriting claws back later isn't growth. I'd expect at least two of these five hypotheses to be wrong; that's what the experiments are for.</p>
+</div>
+
+<script>
+const stages = [
+  {id:'visit', name:'Homepage / category visit', conv:1.0, fixed:true,
+   hyp:null,
+   detail:{title:'Where the journey starts', text:'Discovery arrives through SEO category pages ("phones on EMI"), merchant checkout, referrals and paid. For a first-time borrower the question at this stage is not "what rate?" — it is "is borrowing safe for someone like me?"', why:'Every step that looks like a loan application rather than a checkout raises perceived risk.'}},
+  {id:'pdp', name:'Product page view', conv:0.45,
+   hyp:null,
+   detail:{title:'Price re-framed as ₹/month', text:'The 0% EMI badge and per-month price do the persuasion. Drop-off here is mostly traffic quality — a paid-channel and landing-page relevance problem, priced into CAC rather than fixed in-product.', why:'I would segment this stage by channel before touching the UI.'}},
+  {id:'limit', name:'Limit check started (OTP)', conv:0.20, hyp:'H1', exp:0,
+   detail:{title:'H1 — identity is asked for before value is shown', text:'"Login & Know Your Credit Limit" requests a phone number before showing any personalised benefit. Users stall because the value of knowing the limit is unclear pre-commitment.', why:'Classic pre-commitment friction: the CTA asks for trust the page has not yet earned.'}},
+  {id:'kyc1', name:'KYC started (PAN entered)', conv:0.60, hyp:'H2', exp:1,
+   detail:{title:'H2 — PAN entry is where fear peaks', text:'This is the first moment the flow stops feeling like a purchase and starts feeling like a loan. Fear, not effort, drives the abandonment.', why:'Mirrors the KYC-start drop-off pattern documented in my CoinDCX funnel work.'}},
+  {id:'kyc2', name:'KYC completed', conv:0.70, hyp:'H3',
+   detail:{title:'H3 — decision latency reads as rejection', text:'Thin-file decisioning can require extra data pulls. Users who wait more than a few seconds for an underwriting decision abandon at a disproportionate rate — silence is interpreted as "probably rejected".', why:'Fix is often engineering (progressive status messaging), not persuasion.'}},
+  {id:'approved', name:'Approved with limit', conv:0.65, hyp:'H5', exp:2,
+   detail:{title:'H5 — a limit below cart value kills the purchase', text:'The flow anchors on a specific product. When the assigned limit misses the cart value, users churn entirely instead of down-trading to a cheaper item — the intent the funnel built is broken at the moment of success.', why:'These users are already approved: recovered conversions here are nearly free CAC.'}},
+  {id:'mandate', name:'Mandate + down payment set', conv:0.70, hyp:'H4',
+   detail:{title:'H4 — autopay mandate is the silent killer', text:'Users approve of the EMI but distrust auto-debit. UPI autopay is still unfamiliar to first-time-credit users, and industry mandate-failure rates are material.', why:'Worth instrumenting separately: voluntary abandonment vs. technical mandate failure are different problems.'}},
+  {id:'emi', name:'First EMI transaction', conv:0.85,
+   hyp:null,
+   detail:{title:'The product, proven', text:'Until an EMI completes, Snapmint is a promise. Activation rate and first transaction rate are not growth metrics here — they are the proof that the category works for this user.', why:'Permanent guardrail: 30/60/90-day repayment cohort quality.'}},
+];
+
+const experiments = [
+  {name:'E1 · Show the limit before asking for trust', target:'Limit check started', stage:2, lift:1.30,
+   metric:'Limit-check start rate', guard:'KYC completion · approval rate · CAC per activated user',
+   desc:'Replace "Login & Know Your Credit Limit" with a pre-login estimated range ("Most users like you get ₹8,000–₹25,000"), precise limit gated behind OTP. Targets H1. ~25k users/arm at an 8% relative MDE — days, not weeks, at homepage volume. Modelled lift: +30% relative (illustrative).'},
+  {name:'E2 · Reframe PAN entry as purchase progress', target:'KYC started', stage:3, lift:1.18,
+   metric:'KYC start → complete rate', guard:'PAN data quality · time-to-complete · repayment cohort quality',
+   desc:'Move PAN capture inside a checkout-styled progress bar ("Step 2 of 3 — almost yours") with the product image and ₹/month persistent on screen. Targets H2. Conversion gains that admit worse credit are not gains — repayment cohorts are the guardrail. Modelled lift: +18% relative (illustrative).'},
+  {name:'E3 · Limit-miss recovery flow', target:'Approved with limit', stage:5, lift:1.12,
+   metric:'First transaction rate among under-limit approvals', guard:'First-EMI default rate of recovered users · support tickets',
+   desc:'When the limit misses cart value, immediately show 3 in-category alternatives within the limit plus a "pay more upfront, keep the phone" split option. Targets H5. Smaller population than E1/E2 but already approved — recovered conversions are nearly free CAC. Modelled lift: +12% relative (illustrative).'},
+];
+let expOn = [false,false,false];
+let selected = 2;
+const fmtPct = x => (x*100).toFixed(x*100 < 10 ? 1 : 1) + '%';
+const fmtInt = x => x.toLocaleString('en-IN');
+const fmtMoney = x => '₹' + Math.round(x).toLocaleString('en-IN');
+
+function computeCounts(withExps){
+  const vol = +document.getElementById('vol').value || 0;
+  let n = vol, out = [];
+  stages.forEach((s,i)=>{
+    let c = s.conv;
+    if(withExps){ experiments.forEach((e,j)=>{ if(expOn[j] && e.stage===i) c = Math.min(c*e.lift, 0.99); }); }
+    n = i===0 ? vol : n*c;
+    out.push(n);
+  });
+  return out;
+}
+
+function metricsFrom(counts){
+  const vol = counts[0]||1, spend = +document.getElementById('spend').value || 0;
+  const approved = counts[5], emi = counts[7];
+  return {
+    act: approved/vol,
+    ftr: emi/(approved||1),
+    e2e: emi/vol,
+    cac: emi>0 ? spend/emi : 0,
+    emi
+  };
+}
+
+function render(){
+  const base = computeCounts(false);
+  const cur  = computeCounts(true);
+  const anyOn = expOn.some(Boolean);
+
+  // funnel
+  const f = document.getElementById('funnel');
+  f.innerHTML = '';
+  stages.forEach((s,i)=>{
+    const wCur = cur[i]/cur[0]*100, wBase = base[i]/base[0]*100;
+    const prevPct = i===0 ? null : cur[i]/cur[i-1];
+    const div = document.createElement('div');
+    div.className = 'stage'+(i===selected?' active':'');
+    div.innerHTML = `
+      <div class="stage-top">
+        <span class="stage-name">${s.name}${s.hyp?`<span class="h">${s.hyp}</span>`:''}</span>
+        <span class="stage-nums">${fmtInt(Math.round(cur[i]))}${prevPct!==null?` · ${fmtPct(prevPct)} of prev`:''}</span>
+      </div>
+      <div class="bar-track">
+        ${anyOn && Math.abs(wCur-wBase)>0.05?`<div class="bar ghost" style="width:${Math.max(wCur,wBase)}%"></div>`:''}
+        <div class="bar" style="width:${wCur}%"></div>
+      </div>
+      <div class="dropnote">${i>0 && prevPct<1?`−${fmtInt(Math.round(cur[i-1]-cur[i]))} lost`:''}</div>`;
+    div.onclick = ()=>{ selected=i; render(); };
+    f.appendChild(div);
+  });
+
+  // detail
+  const s = stages[selected];
+  const d = document.getElementById('detail');
+  d.innerHTML = `
+    ${s.hyp?`<span class="tag hyp">Hypothesis ${s.hyp.slice(1)} · drop-off risk</span>`:`<span class="tag" style="background:var(--green-soft);color:var(--green)">Stage ${selected+1} of 8</span>`}
+    <h3>${s.detail.title}</h3>
+    <p>${s.detail.text}</p>
+    <div class="why">${s.detail.why}</div>
+    ${s.fixed?'':`
+    <div class="slider-row">
+      <label><span>Baseline conversion at this stage</span><span id="sv">${fmtPct(s.conv)}</span></label>
+      <input type="range" min="2" max="99" value="${Math.round(s.conv*100)}" id="stage-slider">
+    </div>
+    <div style="font-size:11.5px;color:var(--muted)">Drag to test sensitivity — every metric above recomputes.</div>`}
+  `;
+  const sl = document.getElementById('stage-slider');
+  if(sl){ sl.oninput = e=>{ stages[selected].conv = +e.target.value/100; render(); }; }
+
+  // experiments
+  const ex = document.getElementById('exps');
+  ex.innerHTML = '';
+  experiments.forEach((e,j)=>{
+    const card = document.createElement('div');
+    card.className = 'exp'+(expOn[j]?' on':'');
+    card.innerHTML = `
+      <div class="body">
+        <h4>${e.name}</h4>
+        <div class="meta">Primary metric: <b>${e.metric}</b> · Guardrails: ${e.guard}</div>
+        <div class="desc">${e.desc}</div>
+      </div>
+      <label class="switch"><input type="checkbox" ${expOn[j]?'checked':''}><span class="knob"></span></label>`;
+    card.querySelector('input').onchange = ev=>{ expOn[j]=ev.target.checked; render(); };
+    ex.appendChild(card);
+  });
+
+  // metrics + deltas
+  const mB = metricsFrom(base), mC = metricsFrom(cur);
+  const set = (id, did, val, baseVal, fmt, lowerBetter=false)=>{
+    document.getElementById(id).textContent = fmt(val);
+    const dEl = document.getElementById(did);
+    if(!anyOn || Math.abs(val-baseVal)<1e-9){ dEl.className='delta neutral'; dEl.textContent='–'; return; }
+    const better = lowerBetter ? val<baseVal : val>baseVal;
+    dEl.className = 'delta '+(better?'up':'down');
+    const rel = ((val-baseVal)/baseVal*100);
+    dEl.textContent = (rel>0?'+':'') + rel.toFixed(1) + '% vs baseline';
+  };
+  set('m-act','d-act', mC.act, mB.act, fmtPct);
+  set('m-ftr','d-ftr', mC.ftr, mB.ftr, fmtPct);
+  set('m-e2e','d-e2e', mC.e2e, mB.e2e, fmtPct);
+  set('m-cac','d-cac', mC.cac, mB.cac, fmtMoney, true);
+}
+
+document.getElementById('vol').oninput = render;
+document.getElementById('spend').oninput = render;
+const DEFAULTS = stages.map(s=>s.conv);
+document.getElementById('reset').onclick = ()=>{
+  stages.forEach((s,i)=>s.conv=DEFAULTS[i]); expOn=[false,false,false];
+  document.getElementById('vol').value=100000; document.getElementById('spend').value=3000000;
+  render();
+};
+render();
+</script>
+</body>
+</html>
